@@ -20,9 +20,7 @@ def main(page: ft.Page):
         counter.value = str(counter.data)
 
     # +ボタンを描画エリアに追加
-    # page.floating_action_button = ft.FloatingActionButton(icon=ft.Icons.ADD, key="increment", on_click=increment_click)
-    plus_button = ft.FloatingActionButton(icon=ft.Icons.ADD, key="increment", on_click=increment_click)
-    minus_button = ft.FloatingActionButton(icon=ft.Icons.REMOVE, key="decrement", on_click=decrement_click)
+    page.floating_action_button = ft.FloatingActionButton(icon=ft.Icons.ADD, key="increment", on_click=increment_click)
 
     # コンテンツを描画エリアに追加
     page.add(
@@ -32,17 +30,11 @@ def main(page: ft.Page):
             # パーツをまとめるオブジェクト
             content=ft.Container(
                 # content=counter,
-                content=ft.Column(
-                    controls=[
-                        hello_world,
-                        ft.Row(controls=[minus_button, counter, plus_button], alignment=ft.MainAxisAlignment.CENTER),
-                    ],
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
+                content=ft.Column(controls=[hello_world, counter], alignment=ft.MainAxisAlignment.CENTER),
                 alignment=ft.Alignment.CENTER,
             ),
-        )
+        ),
+        ft.FloatingActionButton(icon=ft.Icons.REMOVE, key="decrement", on_click=decrement_click),
     )
 
 
