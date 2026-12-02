@@ -1,3 +1,4 @@
+import math
 from dataclasses import field
 
 import flet as ft
@@ -25,6 +26,12 @@ def main(page: ft.Page):
         bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
         color: ft.Colors = ft.Colors.BLACK
 
+    # 科学計算用のボタン
+    @ft.control
+    class SciButton(CalcButton):
+        bgcolor: ft.Colors = ft.Colors.GREY_800
+        color: ft.Colors = ft.Colors.WHITE
+
     @ft.control
     class CalcApp(ft.Container):
         def init(self):
@@ -33,6 +40,37 @@ def main(page: ft.Page):
             # 結果表示
             self.result = ft.Text(value="0", size=20, color=ft.Colors.WHITE)
 
+            # 科学計算モードの切り替えボタン
+            self.mode_button = ft.IconButton(
+                icon=ft.Icons.SCIENCE,
+                icon_color=ft.Colors.WHITE_54,
+                tooltip="科学計算モード",
+                on_click=self.toggle_mode,
+            )
+
+            # 科学計算用のボタン（最初は非表示）
+            self.sci_panel = ft.Column(
+                visible=False,
+                controls=[
+                    ft.Row(
+                        controls=[
+                            SciButton(content="sin", on_click=self.button_clicked),
+                            SciButton(content="cos", on_click=self.button_clicked),
+                            SciButton(content="tan", on_click=self.button_clicked),
+                            SciButton(content="√x", on_click=self.button_clicked),
+                        ]
+                    ),
+                    ft.Row(
+                        controls=[
+                            SciButton(content="x²", on_click=self.button_clicked),
+                            SciButton(content="xʸ", on_click=self.button_clicked),
+                            SciButton(content="ln", on_click=self.button_clicked),
+                            SciButton(content="log₁₀", on_click=self.button_clicked),
+                        ]
+                    ),
+                ],
+            )
+
             # 電卓の見た目
             self.width = 350
             self.bgcolor = ft.Colors.BLACK
@@ -40,7 +78,11 @@ def main(page: ft.Page):
             self.padding = 20
             self.content = ft.Column(
                 controls=[
-                    ft.Row(controls=[self.result], alignment=ft.MainAxisAlignment.END),
+                    ft.Row(
+                        controls=[self.mode_button, self.result],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    ),
+                    self.sci_panel,
                     ft.Row(
                         controls=[
                             ExtraActionButton(content="AC", on_click=self.button_clicked),
@@ -89,6 +131,12 @@ def main(page: ft.Page):
             self.operand1 = 0  # 1つ目の数
             self.new_operand = True  # 次に数字を押したら新しく入力し直すか
 
+        # 科学計算モードの表示/非表示を切り替える
+        def toggle_mode(self, e):
+            self.sci_panel.visible = not self.sci_panel.visible
+            self.mode_button.icon_color = ft.Colors.ORANGE if self.sci_panel.visible else ft.Colors.WHITE_54
+            self.update()
+
         # ボタンが押された時に呼び出される関数
         def button_clicked(self, e):
             data = e.control.content
@@ -108,8 +156,8 @@ def main(page: ft.Page):
                 else:
                     self.result.value += data
 
-            # 四則演算
-            elif data in ("+", "-", "*", "/"):
+            # 四則演算 + べき乗(xʸ)
+            elif data in ("+", "-", "*", "/", "xʸ"):
                 self.result.value = self.calculate(self.operand1, float(self.result.value), self.operator)
                 self.operator = data
                 self.operand1 = 0 if self.result.value == "Error" else float(self.result.value)
@@ -129,10 +177,17 @@ def main(page: ft.Page):
             elif data == "+/-":
                 self.result.value = self.format_number(-float(self.result.value))
 
+            # 科学計算（今表示されている数に関数をかける）
+            elif data in ("sin", "cos", "tan", "√x", "x²", "ln", "log₁₀"):
+                self.result.value = self.scientific(data, float(self.result.value))
+                self.new_operand = True
+
             self.update()
 
         # 表示用に数を整える（3.0 → 3、大きすぎる数は指数表記）
         def format_number(self, num):
+            if isinstance(num, complex) or math.isinf(num) or math.isnan(num):
+                return "Error"
             num = round(num, 10)
             if abs(num) >= 1e15:
                 return f"{num:.10g}"
@@ -151,7 +206,33 @@ def main(page: ft.Page):
                     return self.format_number(operand1 * operand2)
                 elif operator == "/":
                     return self.format_number(operand1 / operand2)
-            except ZeroDivisionError:
+                elif operator == "xʸ":
+                    return self.format_number(operand1**operand2)
+            except (ZeroDivisionError, OverflowError):
+                return "Error"
+
+        # 科学計算の関数（角度は「度」で計算する）
+        def scientific(self, func, x):
+            try:
+                if func == "sin":
+                    value = math.sin(math.radians(x))
+                elif func == "cos":
+                    value = math.cos(math.radians(x))
+                elif func == "tan":
+                    # tan(90°) などは無限大になるのでエラー
+                    if x % 180 == 90:
+                        return "Error"
+                    value = math.tan(math.radians(x))
+                elif func == "√x":
+                    value = math.sqrt(x)
+                elif func == "x²":
+                    value = x**2
+                elif func == "ln":
+                    value = math.log(x)
+                elif func == "log₁₀":
+                    value = math.log10(x)
+                return self.format_number(value)
+            except (ValueError, OverflowError):
                 return "Error"
 
     page.add(CalcApp())
