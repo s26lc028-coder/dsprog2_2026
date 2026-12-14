@@ -31,6 +31,47 @@ def main(page: ft.Page):
         title=ft.Text("天気予報", color=ft.Colors.WHITE),
         bgcolor=ft.Colors.INDIGO_900,
     )
+        # 地域が選択された時に呼び出される関数（4段階で中身を書く）
+    def show_forecast(code, name):
+        print("選択:", code, name)
+
+    # 左側：地域リスト（地方 → 都道府県）
+    def make_area_list():
+        area_data = get_json(AREA_URL)
+        centers = area_data["centers"]  # 地方（北海道地方、東北地方…）
+        offices = area_data["offices"]  # 都道府県など
+
+        tiles = []
+        for center_code, center in centers.items():
+            office_tiles = []
+            for office_code in center["children"]:
+                office = offices[office_code]
+                office_tiles.append(
+                    ft.ListTile(
+                        title=ft.Text(office["name"], color=ft.Colors.WHITE),
+                        subtitle=ft.Text(office_code, color=ft.Colors.WHITE_70),
+                        dense=True,
+                        on_click=lambda e, code=office_code, name=office["name"]: show_forecast(code, name),
+                    )
+                )
+            tiles.append(
+                ft.ExpansionTile(
+                    title=ft.Text(center["name"], color=ft.Colors.WHITE),
+                    subtitle=ft.Text(center_code, color=ft.Colors.WHITE_70),
+                    icon_color=ft.Colors.WHITE,
+                    collapsed_text_color=ft.Colors.WHITE,
+                    controls=office_tiles,
+                )
+            )
+        return tiles
+
+    area_view = ft.Container(
+        width=260,
+        bgcolor=ft.Colors.BLUE_GREY_400,
+        content=ft.ListView(controls=make_area_list()),
+    )
+
+    page.add(ft.Row(expand=True, spacing=0, controls=[area_view]))
 
 
 if __name__ == "__main__":
