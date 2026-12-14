@@ -19,6 +19,34 @@ def get_json(url):
     response.raise_for_status()
     return response.json()
 
+# 天気予報のJSONから、週間予報（日付・天気・気温）を取り出す
+def parse_weekly_forecast(data):
+    weekly = data[1]  # [0]は今日〜明後日の詳細、[1]は週間予報
+    weather_series = weekly["timeSeries"][0]  # 天気コード
+    temp_series = weekly["timeSeries"][1]  # 最低・最高気温
+
+    weather_area = weather_series["areas"][0]
+    temp_area = temp_series["areas"][0]
+
+    days = []
+    for i, time in enumerate(weather_series["timeDefines"]):
+        code = weather_area["weatherCodes"][i]
+        info = WEATHER_CODES.get(code)
+        days.append(
+            {
+                "date": time[:10],
+                "icon": info[0] if info else None,
+                "weather": info[3] if info else "不明",
+                "temp_min": temp_area["tempsMin"][i],
+                "temp_max": temp_area["tempsMax"][i],
+            }
+        )
+
+    return {
+        "area": weather_area["area"]["name"],
+        "report_datetime": weekly["reportDatetime"][:16].replace("T", " "),
+        "days": days,
+    }
 
 def main(page: ft.Page):
     page.title = "週間天気予報"
@@ -31,6 +59,18 @@ def main(page: ft.Page):
         title=ft.Text("天気予報", color=ft.Colors.WHITE),
         bgcolor=ft.Colors.INDIGO_900,
     )
+
+    # 右側：予報を表示するエリア
+    title_text = ft.Text("左のリストから地域を選択してください", size=18, weight=ft.FontWeight.BOLD)
+    info_text = ft.Text("", size=12, color=ft.Colors.GREY_700)
+    cards = ft.ResponsiveRow(spacing=10, run_spacing=10)
+
+    forecast_view = ft.Container(
+        expand=True,
+        padding=20,
+        content=ft.Column(scroll=ft.ScrollMode.AUTO, controls=[title_text, info_text, cards]),
+    )
+
         # 地域が選択された時に呼び出される関数（4段階で中身を書く）
     def show_forecast(code, name):
         print("選択:", code, name)
@@ -71,7 +111,7 @@ def main(page: ft.Page):
         content=ft.ListView(controls=make_area_list()),
     )
 
-    page.add(ft.Row(expand=True, spacing=0, controls=[area_view]))
+    page.add(ft.Row(expand=True, spacing=0, controls=[area_view, forecast_view]))
 
 
 if __name__ == "__main__":
