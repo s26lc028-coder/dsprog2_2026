@@ -71,9 +71,58 @@ def main(page: ft.Page):
         content=ft.Column(scroll=ft.ScrollMode.AUTO, controls=[title_text, info_text, cards]),
     )
 
-        # 地域が選択された時に呼び出される関数（4段階で中身を書く）
+    # 1日分の天気カードを作る
+    def make_card(day):
+        if day["icon"]:
+            icon = ft.Image(src=ICON_URL.format(icon=day["icon"]), width=50, height=50)
+        else:
+            icon = ft.Icon(ft.Icons.HELP_OUTLINE, size=50)
+
+        temp_min = f"{day['temp_min']}°C" if day["temp_min"] else "-"
+        temp_max = f"{day['temp_max']}°C" if day["temp_max"] else "-"
+
+        return ft.Container(
+            col={"xs": 6, "sm": 4, "md": 3},
+            bgcolor=ft.Colors.WHITE,
+            border_radius=ft.BorderRadius.all(10),
+            padding=15,
+            content=ft.Column(
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Text(day["date"], weight=ft.FontWeight.BOLD),
+                    icon,
+                    ft.Text(day["weather"], size=12),
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        controls=[
+                            ft.Text(temp_min, color=ft.Colors.BLUE),
+                            ft.Text("/"),
+                            ft.Text(temp_max, color=ft.Colors.RED),
+                        ],
+                    ),
+                ],
+            ),
+        )
+
+    # 地域が選択された時に呼び出される関数
     def show_forecast(code, name):
-        print("選択:", code, name)
+        title_text.value = f"{name}（{code}）"
+        info_text.value = "読み込み中..."
+        cards.controls = [ft.ProgressRing()]
+        page.update()
+
+        try:
+            forecast = parse_weekly_forecast(get_json(FORECAST_URL.format(code=code)))
+        except Exception:
+            info_text.value = "この地域の天気予報は取得できませんでした"
+            cards.controls = []
+            page.update()
+            return
+
+        title_text.value = f"{name}（{forecast['area']}）の週間天気予報"
+        info_text.value = f"{forecast['report_datetime']} 発表"
+        cards.controls = [make_card(day) for day in forecast["days"]]
+        page.update()
 
     # 左側：地域リスト（地方 → 都道府県）
     def make_area_list():
